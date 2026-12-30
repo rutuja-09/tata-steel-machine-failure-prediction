@@ -1,244 +1,83 @@
-# 🚀 Tata Steel Machine Failure Prediction System
+# Machine Failure Prediction
 
-## 📌 Project Overview
+This project explores machine sensor data and compares three models that label a machine record as "failure" or "no failure". It is a machine learning capstone project set around a Tata Steel maintenance scenario.
 
-Machine failure can lead to significant production downtime, increased maintenance costs, and operational inefficiencies in industrial environments. This project develops a Machine Learning-based Predictive Maintenance System capable of identifying potential machine failures using machine operating parameters and failure indicators.
+**Built with:** Python, Pandas, Scikit-learn, Matplotlib, Seaborn, SciPy and Joblib
 
-The solution leverages Exploratory Data Analysis (EDA), Statistical Hypothesis Testing, Feature Engineering, Machine Learning Modeling, Hyperparameter Optimization, and Model Evaluation to build a reliable machine failure prediction framework.
+## Data
 
----
+`train.csv` has 136,429 records. Only 2,148 of them (1.6%) are failures. `test.csv` has 90,954 records without the answer, so it cannot be used to score the models.
 
-## 🎯 Business Problem
+| Columns | Meaning |
+|---|---|
+| Type | Product quality: L, M or H |
+| Air and process temperature, rotational speed, torque, tool wear | Machine readings |
+| TWF, HDF, PWF, OSF, RNF | Type of failure: tool wear, heat, power, overstrain or random |
+| Machine failure | What the models predict |
 
-Industrial organizations require proactive maintenance strategies to minimize unexpected equipment failures.
+The columns match the public [AI4I 2020 dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset), which is artificial. The source of this larger version was not recorded, and nothing here shows that it came from Tata Steel machines.
 
-This project aims to:
+## What the notebook does
 
-- Predict machine failures before breakdowns occur.
-- Reduce unplanned downtime.
-- Improve equipment reliability.
-- Optimize maintenance scheduling.
-- Support data-driven operational decisions.
+1. Checks missing values, duplicates and outliers
+2. Explores the data with 15 charts
+3. Runs three statistical tests
+4. Encodes the product type, scales the readings and keeps 20% of the data for testing
+5. Trains and tunes Random Forest, Decision Tree and Logistic Regression models
+6. Saves and reloads the first Random Forest with Joblib
 
----
+## Findings from the data
 
-## 📊 Dataset Features
+- Failed machines have higher torque on average.
+- Failure rates differ between product types.
+- Air and process temperature rise together (correlation 0.86).
 
-The dataset contains machine operational and environmental parameters, including:
+These are links in the data. They do not prove what causes a failure.
 
-- Product Type
-- Air Temperature [K]
-- Process Temperature [K]
-- Rotational Speed [rpm]
-- Torque [Nm]
-- Tool Wear [min]
-- TWF (Tool Wear Failure)
-- HDF (Heat Dissipation Failure)
-- PWF (Power Failure)
-- OSF (Overstrain Failure)
-- RNF (Random Failure)
+## Results
 
-**Target Variable:**
+Scores on the 27,286 records kept for testing:
 
-- Machine Failure (0 = No Failure, 1 = Failure)
+| Model | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Random Forest | 99.61% | 95.76% | 78.84% | 86.48% |
+| Random Forest, tuned | 99.63% | 97.13% | 78.60% | 86.89% |
+| Decision Tree | 99.25% | 74.24% | 79.77% | 76.91% |
+| Decision Tree, tuned | 99.58% | 93.17% | 79.30% | 85.68% |
+| Logistic Regression | 99.64% | 98.25% | 78.37% | 87.19% |
+| Logistic Regression, tuned | 99.63% | 97.97% | 78.37% | 87.08% |
 
----
+Precision is the share of failure warnings that were right. Recall is the share of real failures that were found. F1 combines the two.
 
-## 🔍 Exploratory Data Analysis (EDA)
+The notebook chose Random Forest as its final model. Logistic Regression scored slightly higher on accuracy, precision and F1, but the difference is small.
 
-Comprehensive EDA was performed using:
+## Important limit
 
-- Histograms
-- Box Plots
-- Count Plots
-- Violin Plots
-- Scatter Plots
-- Pair Plots
-- Correlation Heatmaps
+**These scores do not show that failures can be predicted in advance.** The models were given the failure-type columns, which are only known once a failure has happened. Accuracy is also misleading here: always answering "no failure" is right 98.4% of the time.
 
-### Key Findings
+`compare_without_failure_flags.py` repeats the test without those columns:
 
-- Torque and Rotational Speed show strong relationships with machine failure.
-- Air Temperature and Process Temperature are highly correlated.
-- Product Type impacts failure occurrence.
-- Failure indicators significantly influence machine failure prediction.
+| Method | Precision | Recall | F1 |
+|---|---|---|---|
+| Simple rule: is TWF, HDF, PWF or OSF set? | 98.54% | 78.60% | 87.45% |
+| Random Forest with all columns | 95.76% | 78.84% | 86.48% |
+| Random Forest with product type and readings only | 60.47% | 30.23% | 40.31% |
 
----
+Predicting failures from the readings alone is much harder. That is the version to improve next, for example by handling the rare failures better and choosing a suitable warning threshold.
 
-## 📈 Statistical Hypothesis Testing
+## Run it
 
-The following statistical tests were conducted:
-
-| Hypothesis | Statistical Test |
-|------------|------------------|
-| Torque vs Machine Failure | Independent T-Test |
-| Product Type vs Machine Failure | Chi-Square Test |
-| Air Temperature vs Process Temperature | Pearson Correlation Test |
-
-Results confirmed statistically significant relationships among the selected variables.
-
----
-
-## ⚙️ Data Preprocessing
-
-### Data Cleaning
-- Missing Value Analysis
-- Outlier Detection using IQR Method
-
-### Feature Engineering
-- Label Encoding for categorical variables
-- Feature Selection using correlation analysis and domain knowledge
-- Removal of non-informative identifier columns
-
-### Data Splitting
-- Train-Test Split (80:20)
-- Stratified Sampling
-
----
-
-## 🤖 Machine Learning Models
-
-### Model 1: Random Forest Classifier
-
-Performance:
-
-| Metric | Score |
-|----------|----------|
-| Accuracy | 99.61% |
-| Precision | 95.76% |
-| Recall | 78.84% |
-| F1-Score | 86.48% |
-
----
-
-### Model 2: Decision Tree Classifier
-
-Performance:
-
-| Metric | Score |
-|----------|----------|
-| Accuracy | 99.25% |
-| Precision | 74.24% |
-| Recall | 79.77% |
-| F1-Score | 76.91% |
-
----
-
-## 🔧 Hyperparameter Tuning
-
-RandomizedSearchCV was used for model optimization.
-
-### Best Random Forest Parameters
-
-```python
-{
-    'n_estimators': 150,
-    'max_depth': 15,
-    'min_samples_split': 2
-}
+```bash
+pip install pandas scikit-learn matplotlib seaborn scipy joblib xgboost lightgbm imbalanced-learn notebook
+jupyter notebook
 ```
 
-### Best Decision Tree Parameters
+Open the notebook and run the cells in order. To repeat only the comparison above:
 
-```python
-{
-    'max_depth': 15,
-    'min_samples_split': 10,
-    'min_samples_leaf': 4
-}
+```bash
+python compare_without_failure_flags.py
 ```
 
-Hyperparameter tuning improved model generalization and predictive performance.
-
----
-
-## 🏆 Final Model Selection
-
-The **Random Forest Classifier** was selected as the final production model due to:
-
-- Highest overall Accuracy
-- Strong Precision
-- Better F1-Score
-- Robust handling of feature interactions
-- Lower risk of overfitting compared to a single Decision Tree
-
----
-
-## 📌 Feature Importance
-
-The most influential features were:
-
-- Torque [Nm]
-- Rotational Speed [rpm]
-- Tool Wear [min]
-- Air Temperature [K]
-- Process Temperature [K]
-- HDF
-- PWF
-- OSF
-- TWF
-
-These features directly represent machine operating conditions and failure mechanisms.
-
----
-
-## 💾 Model Deployment Readiness
-
-The final model was:
-
-✅ Serialized using Joblib
-
-✅ Reloaded successfully
-
-✅ Tested on unseen data
-
-✅ Verified for deployment readiness
-
----
-
-## 🛠️ Tech Stack
-
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Seaborn
-- Scikit-Learn
-- Joblib
-- Google Colab
-
-
-
-
-
-
----
-
-## 📈 Business Impact
-
-This solution can help organizations:
-
-- Reduce machine downtime
-- Improve predictive maintenance planning
-- Lower maintenance costs
-- Increase equipment lifespan
-- Improve operational efficiency
-- Enable data-driven maintenance decisions
-
----
-
-## 🔮 Future Enhancements
-
-- Deploy using Flask/FastAPI
-- Build an interactive Streamlit dashboard
-- Integrate real-time sensor data
-- Implement advanced ensemble models
-- Deploy on cloud platforms (AWS, Azure, GCP)
-
----
-
-## 👨‍💻 Author
+## Author
 
 **Rutuja Waghmare**
-
-Machine Learning | Data Analytics | Generative AI 
